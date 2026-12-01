@@ -27,4 +27,4 @@ Cloud browsers are not supported. Headless Chrome on an enrolled host belongs to
 
 ### Browser Vault on desktop
 
-Enable the Browser Vault plugin and use its key button on an HTTPS login form to fill a Bitwarden Password Manager login. The login opens in a separate private desktop window for manual sign-in. The Browser CLI and Browser Automation operate on ordinary Browser tabs. See the [Browser Vault setup](https://github.com/get-bb/bb/tree/main/plugins/browser-vault) for the `bw` profile and supported form.
+Enable the Browser Vault plugin and use its key button on an HTTPS login form to fill a Bitwarden or 1Password login. The login opens in a separate private desktop window for manual sign-in. The Browser CLI and Browser Automation operate on ordinary Browser tabs. See the [Browser Vault setup](https://github.com/get-bb/bb/tree/main/plugins/browser-vault) for provider setup and supported forms.

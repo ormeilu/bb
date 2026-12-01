@@ -6,7 +6,7 @@ import {
   type Session,
   type WebContents,
 } from "electron";
-import { httpsSite, type BrowserVaultLogin } from "./bitwarden.js";
+import { httpsSite, type BrowserVaultLogin } from "./vault.js";
 
 const fillWorld = 18439;
 

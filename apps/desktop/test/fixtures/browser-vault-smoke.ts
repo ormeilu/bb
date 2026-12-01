@@ -12,7 +12,8 @@ import {
   createProtectedVaultWindow,
   type ProtectedVaultWindow,
 } from "../../src/browser-vault/protected-window.js";
-import { promptForBitwardenLogin } from "../../src/browser-vault/prompt.js";
+import { createOnePasswordVault } from "../../src/browser-vault/onepassword.js";
+import { createVaultPicker } from "../../src/browser-vault/prompt.js";
 import { createBrowserVault } from "../../src/browser-vault/service.js";
 import { createDesktopBrowserBroker } from "../../src/desktop-browser-broker.js";
 import { registerDesktopBrowserIpc } from "../../src/desktop-browser-main-ipc.js";
@@ -85,7 +86,7 @@ async function main(artifacts: string) {
   await once(server, "listening");
   const { port } = server.address() as AddressInfo;
   const origin = `https://127.0.0.1:${port}`;
-  const target = `${origin}/login`;
+  const target = `${origin}/login?state=fixture-callback`;
   console.log("Browser Vault smoke: create native manager");
   const manager = createDesktopBrowserViewManager({
     partition: "browser-vault-smoke-normal",
@@ -117,30 +118,15 @@ async function main(artifacts: string) {
     dataDir: configDir,
   });
   let active: ProtectedVaultWindow | undefined;
-  let moveDuringPrompt = false;
-  let driveRealPrompt = true;
   const open = createBrowserVault(
-    vault,
-    async (parent, site) => {
-      if (moveDuringPrompt) await active?.window.loadURL(`${origin}/moved`);
-      if (driveRealPrompt) {
-        driveRealPrompt = false;
-        const selection = promptForBitwardenLogin(parent, site);
-        const promptWindow = () =>
-          BrowserWindow.getAllWindows().find(
-            (win) => win.getParentWindow() === parent && win.isVisible(),
-          );
-        await until(() => promptWindow() !== undefined);
-        await promptWindow()?.webContents.executeJavaScript(`
-          const form = document.querySelector("form");
-          form.elements.namedItem("item").value = ${JSON.stringify(sample.itemId)};
-          form.elements.namedItem("password").value = ${JSON.stringify(sample.master)};
-          form.requestSubmit();
-        `);
-        return selection;
-      }
-      return { itemId: sample.itemId, masterPassword: sample.master };
-    },
+    [
+      vault,
+      createOnePasswordVault({
+        command: join(artifacts, "mock-op"),
+        account: "fixture",
+      }),
+    ],
+    createVaultPicker,
     (url) => {
       const page = createProtectedVaultWindow(url);
       page.window.webContents.session.setCertificateVerifyProc(
@@ -183,6 +169,7 @@ async function main(artifacts: string) {
       uris?: { uri: string; match?: number }[];
       error?: boolean;
       delay?: number;
+      status?: "unauthenticated" | "locked";
     } = {},
   ) {
     await writeFile(tracePath, "");
@@ -190,9 +177,11 @@ async function main(artifacts: string) {
       join(configDir, "fixture.json"),
       JSON.stringify({
         ...sample,
+        origin,
         uris: [{ uri: target }],
         error: false,
         delay: 0,
+        status: "locked",
         ...options,
       }),
     );
@@ -217,6 +206,52 @@ async function main(artifacts: string) {
       `window.bbDesktop.browser.openVault(${JSON.stringify(ordinaryTab)})`,
     );
   }
+  function pickerWindow() {
+    return BrowserWindow.getAllWindows().find(
+      (candidate) =>
+        candidate.getParentWindow() === window && candidate.isVisible(),
+    );
+  }
+  async function waitForStep(step: string) {
+    const script = `document.querySelector("form")?.dataset.step === ${JSON.stringify(step)}`;
+    await until(
+      async () =>
+        (await pickerWindow()?.webContents.executeJavaScript(script)) === true,
+    );
+    const picker = pickerWindow();
+    assert(picker);
+    return picker;
+  }
+  async function submitStep(step: string, value?: number | string) {
+    const picker = await waitForStep(step);
+    await picker.webContents.executeJavaScript(`
+      (() => {
+        const form = document.querySelector("form");
+        const input = form.querySelector("select, input");
+        if (input) input.value = ${JSON.stringify(value ?? "")};
+        form.requestSubmit();
+      })()
+    `);
+  }
+  async function assertError(
+    step: "retry" | "error",
+    message: string,
+    response = "cancel",
+  ) {
+    const picker = await waitForStep(step);
+    const visible = await picker.webContents.executeJavaScript(
+      `document.getElementById("status").textContent.includes(${JSON.stringify(message)})`,
+    );
+    assert.equal(visible, true);
+    await picker.webContents.executeJavaScript(
+      `document.querySelector('[data-action="${response}"]').click()`,
+    );
+    return picker;
+  }
+  async function chooseBitwarden(password = sample.master) {
+    await submitStep("provider", 0);
+    await submitStep("unlock", password);
+  }
   try {
     await configure({
       uris: [
@@ -225,8 +260,32 @@ async function main(artifacts: string) {
         { uri: target, match: 5 },
       ],
     });
-    console.log("Browser Vault smoke: invoke private fill");
-    assert.equal(await invokeVault(), "filled");
+    console.log(
+      "Browser Vault smoke: verify provider choice and retry after a failed unlock",
+    );
+    const fill = invokeVault();
+    const picker = await waitForStep("provider");
+    const providerNames = await picker.webContents.executeJavaScript(
+      'Array.from(document.querySelectorAll("option"), option => option.textContent)',
+    );
+    assert.deepEqual(providerNames, ["Bitwarden", "1Password"]);
+    await chooseBitwarden("wrong-password-for-fixture");
+    const retry = await assertError(
+      "retry",
+      "Bitwarden could not unlock",
+      "submit",
+    );
+    assert.equal(retry.id, picker.id);
+    await chooseBitwarden();
+    const entries = await waitForStep("entries");
+    assert.deepEqual(
+      await entries.webContents.executeJavaScript(
+        'Array.from(document.querySelectorAll("option"), option => option.textContent)',
+      ),
+      ["Fixture Bitwarden login"],
+    );
+    await submitStep("entries", 0);
+    assert.equal(await fill, "filled");
     assert.equal(receivedLogin, false);
     assert(active);
     const protectedPage = active.window;
@@ -295,33 +354,74 @@ async function main(artifacts: string) {
     );
     protectedPage.destroy();
 
+    console.log("Browser Vault smoke: fill from 1Password");
+    await configure();
+    const onePassword = invokeVault();
+    await submitStep("provider", 1);
+    await submitStep("entries", 0);
+    assert.equal(await onePassword, "filled");
+    assert.equal(
+      await active?.window.webContents.executeJavaScript(
+        `document.querySelector('input[type="password"]').value === ${JSON.stringify(sample.password)}`,
+      ),
+      true,
+    );
+    active?.window.destroy();
+
     console.log("Browser Vault smoke: check mismatched origin");
     await configure({
       uris: [{ uri: "https://127.0.0.1:1/" }, { uri: target, match: 5 }],
     });
-    assert.equal(await invokeVault(), "origin_mismatch");
-    assert.equal(active?.window.isDestroyed(), true);
+    const mismatch = invokeVault();
+    await chooseBitwarden();
+    await assertError("retry", "No Bitwarden login matches");
+    assert.equal(await mismatch, "vault_failed");
+    assert.equal((await readFile(tracePath, "utf8")).includes("get"), false);
 
     await configure();
-    moveDuringPrompt = true;
-    assert.equal(await invokeVault(), "site_changed");
+    const moved = invokeVault();
+    await submitStep("provider", 0);
+    await waitForStep("unlock");
+    await active?.window.loadURL(`${origin}/moved`);
+    await submitStep("unlock", sample.master);
+    await assertError("error", "The login page changed");
+    assert.equal(await moved, "site_changed");
     assert.equal((await readFile(tracePath, "utf8")).length, 0);
-    moveDuringPrompt = false;
 
     await configure({ delay: 1000 });
     const inFlight = invokeVault();
+    await chooseBitwarden();
+    await submitStep("entries", 0);
     await until(async () =>
       (await readFile(tracePath, "utf8")).includes("get"),
     );
     await active?.window.loadURL(`${origin}/moved-again`);
+    await assertError("error", "The login page changed");
     assert.equal(await inFlight, "site_changed");
     assert.equal(active?.window.isDestroyed(), true);
 
     await configure({ error: true });
-    assert.equal(await invokeVault(), "vault_failed");
+    const failed = invokeVault();
+    await chooseBitwarden();
+    await submitStep("entries", 0);
+    await assertError("retry", "Bitwarden could not read the selected login");
+    assert.equal(await failed, "vault_failed");
     assert.equal(active?.window.isDestroyed(), true);
+
+    await configure({ error: true });
+    const denyOnePassword = invokeVault();
+    await submitStep("provider", 1);
+    await assertError("retry", "1Password could not list logins");
+    assert.equal(await denyOnePassword, "vault_failed");
+
+    await configure({ status: "unauthenticated" });
+    const signedOut = invokeVault();
+    await chooseBitwarden();
+    await assertError("retry", "Bitwarden CLI is signed out in this profile");
+    assert.equal(await signedOut, "vault_failed");
+    assert.equal(await readFile(tracePath, "utf8"), "status\n");
     console.log(
-      "Browser Vault smoke passed: private fill and POST, isolated cookies, CDP/evaluate/capture refusal, origin and navigation guards, sanitized bw failure.",
+      "Browser Vault smoke passed: both providers, retry in the same dialog, private POST, isolated cookies, blocked automation, origin and navigation guards, sanitized bw failure.",
     );
   } finally {
     broker.dispose();

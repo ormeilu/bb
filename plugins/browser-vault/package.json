@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fill Bitwarden logins in the desktop Browser's private window.",
+  "description": "Fill Bitwarden and 1Password logins in the desktop Browser's private window.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.214"
   },
   "bb": {
     "name": "Browser Vault",
-    "description": "Fill a Bitwarden login in a private desktop Browser window.",
+    "description": "Fill a saved login in a private desktop Browser window.",
     "branding": {
       "icon": "Lock"
     },

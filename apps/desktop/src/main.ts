@@ -9,7 +9,7 @@ import { registerServerChoiceIpc } from "./server-choice-ipc.js";
 import { randomUUID } from "node:crypto";
 import { accessSync, constants as fsConstants } from "node:fs";
 import { arch, homedir, release, type as osType } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
   app,
   autoUpdater as nativeAutoUpdater,
@@ -244,6 +244,7 @@ import { removeLegacyAutomationPartitions } from "./desktop-browser-legacy-parti
 import { resolveDesktopBrowserAppCommand } from "./desktop-browser-shortcuts.js";
 import { registerDesktopBrowserIpc } from "./desktop-browser-main-ipc.js";
 import { createBitwardenVault } from "./browser-vault/bitwarden.js";
+import { createOnePasswordVault } from "./browser-vault/onepassword.js";
 import { createBrowserVault } from "./browser-vault/service.js";
 import { resolveDesktopExternalUrl } from "./desktop-external-url.js";
 import {
@@ -3417,16 +3418,16 @@ async function runDesktopApp(): Promise<void> {
   const vaultCommand = process.env.BB_BROWSER_VAULT_BITWARDEN_CLI;
   registerDesktopBrowserIpc(desktopBrowserViewManager, {
     isApplicationWindow: (id) => applicationWindowWebContentsIds.has(id),
-    open:
-      !isAbsolute(vaultDataDir) ||
-      (vaultCommand !== undefined && !isAbsolute(vaultCommand))
-        ? async () => "unavailable"
-        : createBrowserVault(
-            createBitwardenVault({
-              command: vaultCommand ?? "bw",
-              dataDir: vaultDataDir,
-            }),
-          ),
+    open: createBrowserVault([
+      createBitwardenVault({
+        command: vaultCommand ?? "bw",
+        dataDir: vaultDataDir,
+      }),
+      createOnePasswordVault({
+        command: process.env.BB_BROWSER_VAULT_ONEPASSWORD_CLI ?? "op",
+        account: process.env.BB_BROWSER_VAULT_ONEPASSWORD_ACCOUNT,
+      }),
+    ]),
   });
   const browserImportService = createBrowserImportService({
     context: {

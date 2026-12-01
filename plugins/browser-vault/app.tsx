@@ -12,8 +12,8 @@ const resultMessages = {
   busy: "An unlock is already in progress",
   no_password_field: "Open the site's supported login form first",
   site_changed: "The login page changed before it could be filled",
-  origin_mismatch: "This Bitwarden login is saved for a different site",
-  vault_failed: "Bitwarden could not unlock or read this login",
+  origin_mismatch: "This saved login is saved for a different site",
+  vault_failed: "Browser Vault could not unlock or read this login",
 } as const;
 
 export function BrowserVaultAction({
@@ -41,8 +41,8 @@ export function BrowserVaultAction({
     <div className="relative">
       <button
         type="button"
-        aria-label="Fill from Bitwarden"
-        title="Fill from Bitwarden"
+        aria-label="Fill from a password manager"
+        title="Fill from a password manager"
         disabled={pending}
         className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
         onClick={() => void fill()}
