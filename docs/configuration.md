@@ -1850,3 +1850,7 @@ trigger the warning.
 Set it with `bb settings general confirmDesktopQuit false` (or `true` to
 restore) against the desktop's bundled server, or pass the current general
 settings with `confirmDesktopQuit: false` to `sdk.system.updateGeneralSettings`.
+
+## Desktop Browser Vault
+
+Browser Vault uses the local desktop's Bitwarden Password Manager CLI. At desktop startup, `BB_BROWSER_VAULT_BITWARDEN_CLI` may select an absolute CLI executable path and `BB_BROWSER_VAULT_BITWARDEN_DATA_DIR` may select an absolute directory for Bitwarden CLI state. The default CLI data directory is `browser-vault-bitwarden` under the desktop's Electron user-data directory. See the [plugin setup](../plugins/browser-vault/README.md).

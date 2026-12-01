@@ -11,6 +11,7 @@ import {
   bbDesktopBrowserStopFindInPageRequestSchema,
   bbDesktopBrowserTabRefSchema,
   type BbDesktopBrowserEvaluateResult,
+  type BbDesktopBrowserVaultState,
 } from "@bb/desktop-contract";
 import {
   BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
@@ -21,6 +22,7 @@ import {
   BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
   BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
   BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL,
   BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
   BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
   BB_DESKTOP_BROWSER_LIST_THREADS_WITH_TABS_CHANNEL,
@@ -58,7 +60,34 @@ function registerRequestCommand<T>(
 
 export function registerDesktopBrowserIpc(
   manager: DesktopBrowserViewManager,
+  vault?: {
+    isApplicationWindow(webContentsId: number): boolean;
+    open(
+      window: BrowserWindow,
+      url: string,
+    ): Promise<BbDesktopBrowserVaultState>;
+  },
 ): void {
+  ipcMain.handle(
+    BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL,
+    async (event, payload: unknown): Promise<BbDesktopBrowserVaultState> => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      const parsed = bbDesktopBrowserTabRefSchema.safeParse(payload);
+      if (
+        !vault ||
+        !parsed.success ||
+        !window?.isVisible() ||
+        event.senderFrame !== event.sender.mainFrame ||
+        !vault.isApplicationWindow(event.sender.id)
+      ) {
+        return "unavailable";
+      }
+      const tab = manager
+        .listTabs({ hostWebContentsId: event.sender.id, threadId: null })
+        .find(({ tabId }) => tabId === parsed.data.tabId);
+      return tab?.url ? vault.open(window, tab.url) : "unavailable";
+    },
+  );
   registerRequestCommand(
     BB_DESKTOP_BROWSER_ATTACH_CHANNEL,
     bbDesktopBrowserAttachRequestSchema,

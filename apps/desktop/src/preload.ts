@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 import {
   bbDesktopBrowserEvaluateResultSchema,
+  bbDesktopBrowserVaultStateSchema,
   bbDesktopBrowserFindResultSchema,
   bbDesktopBrowserOpenTabRequestSchema,
   bbDesktopBrowserPageMessageSchema,
@@ -81,6 +82,7 @@ import {
   BB_DESKTOP_BROWSER_GO_BACK_CHANNEL,
   BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
   BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
+  BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL,
   BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
   BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
   BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
@@ -313,6 +315,13 @@ function browserViewBoundsAtWindowScale(
 }
 
 const bbBrowserApi: BbDesktopBrowserApi = {
+  async openVault(tabId) {
+    return bbDesktopBrowserVaultStateSchema.parse(
+      await ipcRenderer.invoke(BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL, {
+        tabId,
+      }),
+    );
+  },
   async getTarget() {
     return bbDesktopBrowserTargetSchema
       .nullable()

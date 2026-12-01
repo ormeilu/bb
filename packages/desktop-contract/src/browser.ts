@@ -343,7 +343,22 @@ export type BbDesktopBrowserImportSourcesResult = {
 };
 export type BbDesktopBrowserImportCookiesResult = DesktopBrowserImportOutcome;
 
+export const bbDesktopBrowserVaultStateSchema = z.enum([
+  "filled",
+  "cancelled",
+  "unavailable",
+  "busy",
+  "no_password_field",
+  "site_changed",
+  "origin_mismatch",
+  "vault_failed",
+]);
+export type BbDesktopBrowserVaultState = z.infer<
+  typeof bbDesktopBrowserVaultStateSchema
+>;
+
 export interface BbDesktopBrowserApi {
+  openVault?(tabId: string): Promise<BbDesktopBrowserVaultState>;
   listImportSources?(): Promise<BbDesktopBrowserImportSourcesResult>;
   importCookies?(
     request: BbDesktopBrowserImportCookiesRequest,

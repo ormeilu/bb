@@ -1488,6 +1488,9 @@
         "$TURBO_ROOT$/packages/plugin-registry/flavors/**"
       ]
     },
+    "bb-plugin-browser-vault#typecheck": {
+      "dependsOn": ["@get-bb/plugin-sdk#build:types"]
+    },
     "bb-plugin-agent-annotations#typecheck": {
       "dependsOn": ["@get-bb/plugin-sdk#build:types", "topo"],
       "inputs": [

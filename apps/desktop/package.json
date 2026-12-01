@@ -30,7 +30,8 @@
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
     "smoke:browser-broker": "node scripts/smoke-browser-broker.mjs",
-    "smoke:browser-address": "node scripts/smoke-browser-address.mjs"
+    "smoke:browser-address": "node scripts/smoke-browser-address.mjs",
+    "smoke:browser-vault": "node scripts/smoke-browser-vault.mjs"
   },
   "dependencies": {
     "@bb/connect-client": "workspace:*",

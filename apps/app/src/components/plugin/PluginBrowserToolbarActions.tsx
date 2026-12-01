@@ -71,6 +71,10 @@ function PluginBrowserToolbarAction({
       }),
     [slot.pluginId, tabId],
   );
+  const openVault =
+    slot.pluginId === "browser-vault"
+      ? getDesktopBrowserApi()?.openVault
+      : undefined;
   const Component = slot.component;
   return (
     <PluginSlotMount
@@ -91,6 +95,9 @@ function PluginBrowserToolbarAction({
           url={url}
           isCompactViewport={isCompactViewport}
           experimental_page={page}
+          {...(openVault
+            ? { internal_DO_NOT_USE_openBrowserVault: () => openVault(tabId) }
+            : {})}
         />
       </span>
     </PluginSlotMount>

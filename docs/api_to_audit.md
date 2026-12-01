@@ -6366,3 +6366,7 @@ roots retain their manual order. Other sort modes retain their existing behavior
 Before stabilizing, confirm that durable status transitions are the right
 activity boundary for sidebar consumers, whether background activity should be
 represented separately, and whether the legacy-zero sentinel should remain.
+
+## `ExperimentalPluginBrowserToolbarActionProps.internal_DO_NOT_USE_openBrowserVault`
+
+The bundled Browser Vault toolbar action is the only consumer of this callback. It asks desktop main to open the protected login workflow for the tab identified by the host. The app supplies the prop only to the Browser Vault slot. Desktop main verifies the sender and resolves the real tab URL, then asks the user to select a login and unlock Bitwarden in a local dialog. The callback returns an outcome state. Login values, Bitwarden sessions, and access to the private window stay within desktop main and its private renderer. A public or agent-callable surface needs a reviewed native user-approval and isolation contract first.

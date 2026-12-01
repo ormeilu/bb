@@ -1,3 +1,4 @@
+import type { BbDesktopBrowserVaultState } from "@bb/desktop-contract";
 import type {
   ExperimentalRpcKeyedMethod,
   ExperimentalRpcKeyedValue,
@@ -669,6 +670,8 @@ export interface ExperimentalPluginBrowserToolbarActionProps {
   isCompactViewport: boolean;
   /** Script access to this tab's page; `null` outside the desktop app. */
   experimental_page: ExperimentalPluginBrowserPage | null;
+  /** Internal, user-confirmed private login flow for the bundled Browser Vault plugin. */
+  internal_DO_NOT_USE_openBrowserVault?: () => Promise<BbDesktopBrowserVaultState>;
 }
 
 /**

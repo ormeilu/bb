@@ -24,3 +24,7 @@ Discovery finds known browsers plus other Chromium and Firefox cookie stores in 
 All commands support JSON output. In plugin code use `bb.sdk.experimental_desktopBrowsers`; the Plugin Guide documents the typed surface. Stop/Take over revokes native control; stopping the owning thread also releases its server control leases. Old connection generations cannot control replacement windows.
 
 Cloud browsers are not supported. Headless Chrome on an enrolled host belongs to the Browser Automation plugin.
+
+### Browser Vault on desktop
+
+Enable the Browser Vault plugin and use its key button on an HTTPS login form to fill a Bitwarden Password Manager login. The login opens in a separate private desktop window for manual sign-in. The Browser CLI and Browser Automation operate on ordinary Browser tabs. See the [Browser Vault setup](https://github.com/get-bb/bb/tree/main/plugins/browser-vault) for the `bw` profile and supported form.

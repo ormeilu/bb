@@ -1,0 +1,1 @@
+Fill a saved Bitwarden login in a private BB desktop window. Open the site's HTTPS login page in Browser, select the key button, and enter the Bitwarden item ID and vault master password in the desktop prompt. The login stays in a separate window for you to finish signing in.

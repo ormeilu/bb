@@ -592,7 +592,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "ExperimentalPluginBrowserPageEvaluateOptions",
           "ExperimentalPluginBrowserPageWorld",
         ],
-        firstParty: ["Agent Annotations"],
+        firstParty: ["Agent Annotations", "Browser Vault"],
         experimental: true,
       },
       {

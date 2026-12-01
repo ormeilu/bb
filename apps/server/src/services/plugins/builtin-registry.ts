@@ -257,6 +257,11 @@ export const OFFICIAL_PLUGINS = [
     defaultEnabled: false,
   },
   {
+    name: "browser-vault",
+    pluginId: "browser-vault",
+    defaultEnabled: false,
+  },
+  {
     name: "github",
     pluginId: "github",
     defaultEnabled: true,
