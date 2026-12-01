@@ -29,6 +29,7 @@ import {
   BB_DESKTOP_BROWSER_GO_FORWARD_CHANNEL,
   BB_DESKTOP_BROWSER_NAVIGATE_CHANNEL,
   BB_DESKTOP_BROWSER_OPEN_TAB_CHANNEL,
+  BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL,
   BB_DESKTOP_BROWSER_RELOAD_CHANNEL,
   BB_DESKTOP_BROWSER_SCOPED_OPEN_TAB_CHANNEL,
   BB_DESKTOP_BROWSER_SET_BOUNDS_CHANNEL,
@@ -129,6 +130,8 @@ const electronMock = vi.hoisted(() => {
         if (channel === "bb-desktop:browser:list-threads-with-tabs") {
           return Promise.resolve(["thread-1", "thread-2"]);
         }
+        if (channel === BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL)
+          return Promise.resolve("filled");
         if (channel === "bb-desktop:get-window-state") {
           return Promise.resolve(desktopWindowState);
         }
@@ -304,6 +307,7 @@ describe("desktop preload browser API", () => {
       "onSnapshot",
       "onState",
       "openFullDiskAccessSettings",
+      "openVault",
       "releaseControl",
       "reload",
       "setBounds",
@@ -323,6 +327,7 @@ describe("desktop preload browser API", () => {
       "thread-1",
       "thread-2",
     ]);
+    await expect(api.browser.openVault?.("browser:a")).resolves.toBe("filled");
     api.browser.navigate(navigateRequest);
     api.browser.goBack("browser:a");
     api.browser.goForward("browser:a");
@@ -400,6 +405,9 @@ describe("desktop preload browser API", () => {
       { channel: BB_DESKTOP_FOCUS_WINDOW_CHANNEL, payload: undefined },
       { channel: BB_DESKTOP_SET_THEME_CHANNEL, payload: "dark" },
     ]);
+    expect(electronMock.invokeCalls).toContain(
+      BB_DESKTOP_BROWSER_OPEN_VAULT_CHANNEL,
+    );
     expect(electronMock.invokeCalls).toContain(BB_DESKTOP_GET_INFO_CHANNEL);
     expect(electronMock.invokeCalls).toContain(
       BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,

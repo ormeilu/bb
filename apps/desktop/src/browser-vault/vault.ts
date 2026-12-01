@@ -17,6 +17,7 @@ export interface BrowserVaultEntry {
 
 export interface BrowserPasswordVault {
   name: string;
+  setup: string;
   requiresPassword: boolean;
   list(
     target: URL,

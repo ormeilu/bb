@@ -4,6 +4,8 @@ Enable Browser Vault in Plugins. In the desktop Browser, open the site's HTTPS l
 
 Browser Vault supports a top-level POST form with one visible `autocomplete="username"` input and one `autocomplete="current-password"` password input. Its action must have the same HTTPS origin. A redirect before the form is ready can stay on that origin. The selected record must contain the same scheme, host, and port on at least one saved URI. Bitwarden entries marked Never are excluded.
 
+Expand **CLI setup** in the private dialog for the selected provider’s instructions. Bitwarden shows the local CLI profile BB is using. 1Password integration is enabled in the 1Password desktop app.
+
 ## Bitwarden
 
 Install Bitwarden Password Manager CLI (`bw`). Use a trusted terminal to log in to the CLI profile once, following the [Bitwarden CLI instructions](https://bitwarden.com/help/cli/). A signed-in, locked profile is ready. BB asks for the vault master password in the private dialog. The next screen lists site-matching records by name.
@@ -12,7 +14,7 @@ Install Bitwarden Password Manager CLI (`bw`). Use a trusted terminal to log in 
 - `BB_BROWSER_VAULT_BITWARDEN_DATA_DIR` is the absolute path to an already configured Bitwarden CLI data directory. Point it at the directory used for your own `BITWARDENCLI_APPDATA_DIR`, or at the default directory listed in the [Bitwarden CLI configuration docs](https://bitwarden.com/help/cli/#configuration-options). BB passes that path as `BITWARDENCLI_APPDATA_DIR` to the subprocess.
 - Without the data-directory setting, the default is `browser-vault-bitwarden` within Electron's user-data directory. For a fresh CLI profile, set `BITWARDENCLI_APPDATA_DIR` to that directory in your terminal before running `bw login`.
 
-BB checks the profile status, unlocks with `bw unlock --passwordenv`, and asks `bw list items --url` for logins matching the site origin. Use a matching website URI in Bitwarden. A path-specific match rule can exclude an item from the CLI results. The trusted desktop process reduces the CLI output to site-matching titles before showing the picker. It rereads the selected item by ID and rechecks its saved URIs before filling.
+BB checks the profile status, unlocks with `bw unlock --passwordenv`, and searches `bw list items --search` by the site’s hostname. BB checks the exact HTTPS origin itself, so a saved URI can include a different path on that origin. If the local CLI vault has no eligible login, BB runs `bw sync` once and searches again. The trusted desktop process shows only the titles of matching logins. It rereads the selected item by ID and rechecks its saved URIs before filling.
 
 ## 1Password
 

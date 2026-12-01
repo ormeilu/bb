@@ -166,7 +166,9 @@ async function main(artifacts: string) {
   });
   async function configure(
     options: {
-      uris?: { uri: string; match?: number }[];
+      uris?: { uri: string | null; match?: number }[];
+      stale?: boolean;
+      syncError?: boolean;
       error?: boolean;
       delay?: number;
       status?: "unauthenticated" | "locked";
@@ -254,9 +256,11 @@ async function main(artifacts: string) {
   }
   try {
     await configure({
+      stale: true,
       uris: [
         { uri: "https://different.invalid" },
-        { uri: target },
+        { uri: null },
+        { uri: `${origin}/cabinet/personal`, match: 3 },
         { uri: target, match: 5 },
       ],
     });
@@ -269,6 +273,19 @@ async function main(artifacts: string) {
       'Array.from(document.querySelectorAll("option"), option => option.textContent)',
     );
     assert.deepEqual(providerNames, ["Bitwarden", "1Password"]);
+    const setupInstructions = await picker.webContents.executeJavaScript(`
+      (() => {
+        const details = document.querySelector("#cli-setup");
+        details.querySelector("summary").click();
+        const select = document.querySelector("select");
+        const bitwarden = details.open && details.textContent.includes("bw login");
+        select.value = "1";
+        select.dispatchEvent(new Event("change"));
+        const onePassword = details.textContent.includes("Integrate with 1Password CLI");
+        return { bitwarden, onePassword };
+      })()
+    `);
+    assert.deepEqual(setupInstructions, { bitwarden: true, onePassword: true });
     await chooseBitwarden("wrong-password-for-fixture");
     const retry = await assertError(
       "retry",
@@ -277,6 +294,18 @@ async function main(artifacts: string) {
     );
     assert.equal(retry.id, picker.id);
     await chooseBitwarden();
+    const discovery = await Promise.race([
+      waitForStep("entries").then(() => true),
+      waitForStep("retry").then(() => false),
+    ]);
+    assert(
+      discovery,
+      "Bitwarden could not find a saved login on this origin after sync",
+    );
+    assert.equal(
+      await readFile(tracePath, "utf8"),
+      "status\nunlock\nstatus\nunlock\nlist\nsync\nlist\n",
+    );
     const entries = await waitForStep("entries");
     assert.deepEqual(
       await entries.webContents.executeJavaScript(
@@ -378,6 +407,16 @@ async function main(artifacts: string) {
     assert.equal(await mismatch, "vault_failed");
     assert.equal((await readFile(tracePath, "utf8")).includes("get"), false);
 
+    await configure({ stale: true, syncError: true });
+    const syncFailure = invokeVault();
+    await chooseBitwarden();
+    await assertError("retry", "Bitwarden could not sync");
+    assert.equal(await syncFailure, "vault_failed");
+    assert.equal(
+      await readFile(tracePath, "utf8"),
+      "status\nunlock\nlist\nsync\n",
+    );
+
     await configure();
     const moved = invokeVault();
     await submitStep("provider", 0);
@@ -421,7 +460,7 @@ async function main(artifacts: string) {
     assert.equal(await signedOut, "vault_failed");
     assert.equal(await readFile(tracePath, "utf8"), "status\n");
     console.log(
-      "Browser Vault smoke passed: both providers, retry in the same dialog, private POST, isolated cookies, blocked automation, origin and navigation guards, sanitized bw failure.",
+      "Browser Vault smoke passed: provider setup, sync and path-specific saved URI, both providers, retry in the same dialog, private POST, isolated cookies, blocked automation, origin and navigation guards, sanitized bw failures.",
     );
   } finally {
     broker.dispose();

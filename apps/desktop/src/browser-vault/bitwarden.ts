@@ -20,7 +20,9 @@ const itemSchema = z.object({
     username: z.string().min(1).max(8192),
     password: z.string().min(1).max(8192),
     uris: z
-      .array(z.object({ uri: z.string(), match: z.number().nullish() }))
+      .array(
+        z.object({ uri: z.string().nullish(), match: z.number().nullish() }),
+      )
       .min(1),
   }),
 });
@@ -35,7 +37,7 @@ function matchesOrigin(
 ): boolean {
   return item.login.uris.some(
     ({ uri, match }) =>
-      match !== uriMatchNever && httpsSite(uri)?.origin === origin,
+      match !== uriMatchNever && !!uri && httpsSite(uri)?.origin === origin,
   );
 }
 
@@ -58,11 +60,12 @@ export function createBitwardenVault({
   ) => cli([...args, "--raw", "--nointeraction"], signal, credential);
   return {
     name: "Bitwarden",
+    setup: `BB uses the Bitwarden CLI profile at ${dataDir}. To sign in to that profile, set BITWARDENCLI_APPDATA_DIR to this directory in Terminal and run bw login. To use a different profile, launch BB with BB_BROWSER_VAULT_BITWARDEN_DATA_DIR set to its path.`,
     requiresPassword: true,
     async list(target, masterPassword, signal) {
       if (!isAbsolute(dataDir) || (command !== "bw" && !isAbsolute(command))) {
         throw new VaultFailure(
-          "Set absolute paths to the Bitwarden CLI and its profile in BB.",
+          "Use absolute paths for BB_BROWSER_VAULT_BITWARDEN_CLI and BB_BROWSER_VAULT_BITWARDEN_DATA_DIR when launching BB.",
         );
       }
       let status;
@@ -78,7 +81,7 @@ export function createBitwardenVault({
       }
       if (status === "unauthenticated") {
         throw new VaultFailure(
-          "Bitwarden CLI is signed out in this profile. Select the CLI profile you use for Bitwarden or sign in to that profile first.",
+          "Bitwarden CLI is signed out in this profile. See CLI setup below to sign in or point BB at your existing profile.",
         );
       }
       if (masterPassword === null) return [];
@@ -116,11 +119,11 @@ export function createBitwardenVault({
           );
         }
       }
-      try {
+      async function listMatching() {
         const items = itemListSchema.parse(
           JSON.parse(
             await run(
-              ["list", "items", "--url", target.origin],
+              ["list", "items", "--search", target.hostname],
               signal,
               session,
             ),
@@ -138,7 +141,20 @@ export function createBitwardenVault({
             { label, read: (signal: AbortSignal) => readItem(id, signal) },
           ];
         });
-      } catch {
+      }
+      try {
+        const cached = await listMatching();
+        if (cached.length) return cached;
+        try {
+          await run(["sync"], signal, session);
+        } catch {
+          throw new VaultFailure(
+            "No matching login was found in the local Bitwarden vault, and Bitwarden could not sync. Check your connection and try again.",
+          );
+        }
+        return await listMatching();
+      } catch (error) {
+        if (error instanceof VaultFailure) throw error;
         throw new VaultFailure(
           "Bitwarden could not list logins for this site. Unlock the vault and try again.",
         );

@@ -52,11 +52,13 @@ export function createOnePasswordVault({
     cli([...args, "--format", "json"], signal);
   return {
     name: "1Password",
+    setup:
+      "Install op. In the 1Password desktop app, open Settings → Developer and turn on Integrate with 1Password CLI. Open Browser Vault again and approve the prompt in 1Password.",
     requiresPassword: false,
     async list(target, _password, signal) {
       if (command !== "op" && !isAbsolute(command)) {
         throw new VaultFailure(
-          "Set an absolute path to the 1Password CLI in BB.",
+          "Set BB_BROWSER_VAULT_ONEPASSWORD_CLI to the absolute path to op before launching BB.",
         );
       }
       async function readItem(id: string, vault: string, signal: AbortSignal) {

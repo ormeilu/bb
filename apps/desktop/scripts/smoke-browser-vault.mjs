@@ -61,8 +61,21 @@ if (verb === "status") {
     id: fixture.itemId, type: 1, name: "Fixture Bitwarden login",
     login: { username: fixture.username, password: fixture.password, uris: fixture.uris }
   };
-  if (verb === "list") {
-    if (args[1] !== "items" || args[2] !== "--url" || args[3] !== fixture.origin) process.exit(5);
+  if (verb === "sync") {
+    if (fixture.syncError) {
+      process.stderr.write(fixture.token + fixture.password);
+      process.exit(1);
+    }
+    fs.writeFileSync(path.join(dir, "fixture.json"), JSON.stringify({ ...fixture, stale: false }));
+  } else if (verb === "list") {
+    if (args[1] !== "items") process.exit(5);
+    const candidates = args[2] === "--url" && args[3] === fixture.origin
+      ? fixture.uris.some(({ uri, match }) => match === 3 && uri === fixture.origin + "/")
+      : args[2] === "--search" && args[3] === new URL(fixture.origin).hostname;
+    if (fixture.stale || !candidates) {
+      process.stdout.write("[]");
+      process.exit(0);
+    }
     process.stdout.write(JSON.stringify([item, {
       ...item, name: "Cross-origin item",
       login: { ...item.login, uris: [{ uri: "https://other.invalid" }] }

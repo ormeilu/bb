@@ -94,6 +94,7 @@ export function createBrowserVault(
           kind: "provider",
           message: "Choose where the login is saved.",
           options: vaults.map(({ name }) => name),
+          setup: vaults.map(({ setup }) => setup),
           submit: "Continue",
         });
         const vault =
@@ -124,7 +125,7 @@ export function createBrowserVault(
           if (!page.current()) return await notifyChanged(picker);
           if (!entries.length) {
             throw new VaultFailure(
-              `No ${vault.name} login matches ${url.origin}. Check the saved login’s website.`,
+              `No ${vault.name} login matches ${url.origin}. In ${vault.name}, check that the record has a username, password, and a website on that exact HTTPS origin.`,
             );
           }
           const chosen = await picker.show({
@@ -162,7 +163,13 @@ export function createBrowserVault(
             error instanceof VaultFailure
               ? error.message
               : "Browser Vault could not read or fill this login.";
-          if ((await picker.show({ kind: "retry", message })) !== 0)
+          if (
+            (await picker.show({
+              kind: "retry",
+              message,
+              setup: vault.setup,
+            })) !== 0
+          )
             return "vault_failed";
         }
       }

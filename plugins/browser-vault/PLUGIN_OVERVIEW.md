@@ -1,1 +1,1 @@
-Fill a saved Bitwarden or 1Password login in a private BB desktop window. Open the site's HTTPS login page in Browser, select the lock button, then choose a password manager and matching login. Finish signing in from the private window.
+Fill a saved Bitwarden or 1Password login in a private BB desktop window. Open the site's HTTPS login page in Browser, select the lock button, then choose a password manager and matching login. The dialog’s **CLI setup** section explains how to connect the selected password manager. Finish signing in from the private window.

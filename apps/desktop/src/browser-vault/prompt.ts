@@ -21,7 +21,7 @@ const html = `<!doctype html>
   form, label { display: grid; gap: 8px; }
   form { gap: 16px; }
   input, select, button { font: inherit; padding: 8px; }
-  output { overflow-wrap: anywhere; }
+  output, details { overflow-wrap: anywhere; }
   .actions { display: flex; justify-content: flex-end; gap: 8px; }
 </style></head>
 <body>
@@ -37,9 +37,11 @@ type VaultScreen =
       message: string;
       options: string[];
       submit: string;
+      setup?: string[];
     }
   | { kind: "unlock"; message: string }
-  | { kind: "retry" | "error" | "busy"; message: string };
+  | { kind: "retry"; message: string; setup: string }
+  | { kind: "error" | "busy"; message: string };
 
 function renderScreen(
   origin: string,
@@ -69,6 +71,12 @@ function renderScreen(
   const submit = document.createElement("button");
   submit.dataset.action = "submit";
   let read: () => string | number | null = () => null;
+  const setup = document.createElement("details");
+  setup.id = "cli-setup";
+  const summary = document.createElement("summary");
+  summary.textContent = "CLI setup";
+  const instructions = document.createElement("p");
+  setup.append(summary, instructions);
   if (screen.kind === "provider" || screen.kind === "entries") {
     const select = document.createElement("select");
     select.required = true;
@@ -85,6 +93,14 @@ function renderScreen(
       select,
     );
     form.append(label);
+    if (screen.setup) {
+      const updateInstructions = () => {
+        instructions.textContent = screen.setup?.[Number(select.value)] ?? "";
+      };
+      select.onchange = updateInstructions;
+      updateInstructions();
+      form.append(setup);
+    }
     submit.textContent = screen.submit;
     read = () => Number(select.value);
   } else if (screen.kind === "unlock") {
@@ -100,6 +116,8 @@ function renderScreen(
     read = () => input.value;
   } else if (screen.kind === "retry") {
     submit.textContent = "Try again";
+    instructions.textContent = screen.setup;
+    form.append(setup);
     read = () => 0;
   }
   if (screen.kind !== "error") actions.append(submit);
@@ -129,7 +147,7 @@ export async function createVaultPicker(parent: BrowserWindow, origin: string) {
     parent,
     modal: true,
     width: 485,
-    height: 325,
+    height: 380,
   });
   const lifetime = new AbortController();
   const closed = new Promise<null>((resolve) => {
